@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mega Sena · Análise de Padrões</title>
+<style>
+  :root {
+    --verde: #1a7a3c;
+    --verde-claro: #2da54f;
+    --verde-neon: #00e06a;
+    --amarelo: #f5c400;
+    --azul: #0d3a8a;
+    --bg: #07120f;
+    --bg2: #0e1f17;
+    --bg3: #152a1e;
+    --card: #1a2e22;
+    --borda: #2a4035;
+    --texto: #d8eedf;
+    --muted: #6a9070;
+    --branco: #f0faf3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--texto);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #07120f 0%, #0e2a1a 100%);
+    border-bottom: 2px solid var(--verde);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .logo-trevinho {
+    font-size: 2.4rem;
+  }
+
+  .header-text h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--branco);
+  }
+
+  .header-text span {
+    color: var(--verde-neon);
+  }
+
+  .header-text p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 2px;
+  }
+
+  .badge {
+    margin-left: auto;
+    background: var(--verde);
+    color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--borda);
+    display: flex;
+    gap: 0;
+    padding: 0 2rem;
+    overflow-x: auto;
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 1rem 1.4rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  nav button:hover { color: var(--texto); }
+  nav button.ativo {
+    color: var(--verde-neon);
+    border-bottom-color: var(--verde-neon);
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .tab { display: none; }
+  .tab.ativo { display: block; }
+
+  /* CARDS */
+  .cards-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    padding: 1.2rem 1.4rem;
+  }
+
+  .card-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .card-valor {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--verde-neon);
+    line-height: 1;
+  }
+
+  .card-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* SEÇÃO */
+  .secao { margin-bottom: 2.5rem; }
+
+  .secao-titulo {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--branco);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .secao-titulo::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--borda);
+    margin-left: 8px;
+  }
+
+  /* GRADE DE NÚMEROS (1-60) */
+  .grade-numeros {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+  }
+
+  .num-cell {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: default;
+    transition: transform 0.15s;
+    border: 2px solid transparent;
+    position: relative;
+  }
+
+  .num-cell:hover { transform: scale(1.1); z-index: 1; }
+
+  .num-cell .pct {
+    font-size: 0.55rem;
+    font-weight: 400;
+    color: rgba(255,255,255,0.6);
+    margin-top: 1px;
+  }
+
+  /* BARRAS */
+  .lista-barras { display: flex; flex-direction: column; gap: 6px; }
+
+  .barra-item {
+    display: grid;
+    grid-template-columns: 80px 1fr 60px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+  }
+
+  .barra-item .rotulo { color: var(--muted); text-align: right; font-weight: 600; }
+
+  .barra-track {
+    background: var(--bg3);
+    border-radius: 4px;
+    height: 22px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .barra-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--bg);
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .barra-item .val { color: var(--texto); font-size: 0.8rem; }
+
+  /* DUPLAS */
+  .grid-duplas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .dupla-card {
+    background: var(--bg3);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    text-align: center;
+  }
+
+  .dupla-nums {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--branco);
+    letter-spacing: 2px;
+  }
+
+  .dupla-freq {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* TABELA */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  th {
+    background: var(--bg3);
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.7rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  td {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--borda);
+    color: var(--texto);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+
+  .tendencia-alta { color: var(--verde-neon); font-weight: 700; }
+  .tendencia-baixa { color: #f06060; font-weight: 700; }
+
+  /* BOLINHA */
+  .bolinha {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.8rem;
+    background: var(--verde);
+    color: var(--bg);
+    margin: 2px;
+  }
+
+  /* UPLOAD / STATUS */
+  .upload-area {
+    border: 2px dashed var(--borda);
+    border-radius: 12px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.2s;
+    margin-bottom: 2rem;
+  }
+
+  .upload-area:hover { border-color: var(--verde-neon); color: var(--texto); }
+
+  .upload-area p { margin-top: 1rem; font-size: 0.9rem; }
+
+  .btn {
+    background: var(--verde);
+    color: var(--bg);
+    border: none;
+    padding: 0.7rem 1.4rem;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+  }
+
+  .btn:hover { background: var(--verde-claro); }
+  .btn-outline {
+    background: transparent;
+    color: var(--verde-neon);
+    border: 2px solid var(--verde-neon);
+  }
+
+  .btn-outline:hover { background: var(--verde-neon); color: var(--bg); }
+
+  .tooltip {
+    background: var(--bg2);
+    border: 1px solid var(--verde);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* LOADING */
+  .spinner {
+    width: 36px; height: 36px;
+    border: 4px solid var(--borda);
+    border-top-color: var(--verde-neon);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 2rem auto;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .center { text-align: center; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+
+  /* LEGENDA */
+  .legenda {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    font-size: 0.8rem;
+  }
+
+  .legenda-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+  }
+
+  .legenda-cor {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-trevinho">🍀</div>
+  <div class="header-text">
+    <h1>Mega Sena <span>·</span> Análise de Padrões</h1>
+    <p>Frequências · Duplas · Tendências · Padrões estatísticos</p>
+  </div>
+  <div class="badge" id="badge-total">Carregando...</div>
+</header>
+
+<nav>
+  <button class="ativo" onclick="showTab('visao-geral')">📊 Visão Geral</button>
+  <button onclick="showTab('frequencias')">🔢 Frequências</button>
+  <button onclick="showTab('duplas')">🔗 Duplas & Trios</button>
+  <button onclick="showTab('padroes')">🧮 Padrões</button>
+  <button onclick="showTab('tendencias')">📈 Tendências</button>
+  <button onclick="showTab('importar')">📂 Importar Dados</button>
+</nav>
+
+<main>
+
+  <!-- VISÃO GERAL -->
+  <div class="tab ativo" id="tab-visao-geral">
+    <div class="cards-row" id="cards-resumo"></div>
+    <div class="secao">
+      <div class="secao-titulo">🎯 Mapa de Calor — Todos os Números</div>
+      <div class="legenda">
+        <div class="legenda-item"><div class="legenda-cor" style="background:#0d3a1a"></div> Frio</div>
+        <div class="legenda-item"><div class="legenda-cor" style="background:#1a7a3c"></div> Normal</div>
+        <div class="legenda-item"><div class="legenda-cor" style="background:#2da54f"></div> Quente</div>
+        <div class="legenda-item"><div class="legenda-cor" style="background:#00e06a"></div> Muito quente</div>
+      </div>
+      <div class="grade-numeros" id="grade-calor"></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">🏆 Top 10 Números</div>
+      <div class="lista-barras" id="top10-barras"></div>
+    </div>
+  </div>
+
+  <!-- FREQUÊNCIAS -->
+  <div class="tab" id="tab-frequencias">
+    <div class="tooltip">💡 Frequência absoluta de cada número em todos os sorteios históricos.</div>
+    <div class="secao">
+      <div class="secao-titulo">📊 Frequência Completa (1–60)</div>
+      <div class="lista-barras" id="freq-completa"></div>
+    </div>
+  </div>
+
+  <!-- DUPLAS & TRIOS -->
+  <div class="tab" id="tab-duplas">
+    <div class="secao">
+      <div class="secao-titulo">🔗 Top 30 Duplas Mais Frequentes</div>
+      <div class="grid-duplas" id="grid-duplas"></div>
+    </div>
+    <div class="secao">
+      <div class="secao-titulo">🔺 Top 15 Trios Mais Frequentes</div>
+      <div id="lista-trios"></div>
+    </div>
+  </div>
+
+  <!-- PADRÕES -->
+  <div class="tab" id="tab-padroes">
+    <div class="cards-row" id="cards-padroes"></div>
+    <div class="secao">
+      <div class="secao-titulo">⚖️ Distribuição Pares × Ímpares</div>
+      <div class="lista-barras" id="barras-paridade"></div>
+    </div>
+    <div class="secao">
+      <div class="secao-titulo">🔢 Sequências Consecutivas</div>
+      <div class="lista-barras" id="barras-consec"></div>
+    </div>
+    <div class="secao">
+      <div class="secao-titulo">⏳ Top 20 Números com Maior Atraso</div>
+      <div class="lista-barras" id="barras-atraso"></div>
+    </div>
+  </div>
+
+  <!-- TENDÊNCIAS -->
+  <div class="tab" id="tab-tendencias">
+    <div class="tooltip">💡 Comparação entre frequência histórica e nos últimos 100 sorteios. Positivo = em alta.</div>
+    <div class="secao">
+      <div class="secao-titulo">📈 Números em Alta</div>
+      <div id="tabela-alta"></div>
+    </div>
+    <div class="secao">
+      <div class="secao-titulo">📉 Números em Baixa</div>
+      <div id="tabela-baixa"></div>
+    </div>
+  </div>
+
+  <!-- IMPORTAR -->
+  <div class="tab" id="tab-importar">
+    <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+      <div style="font-size:3rem">📂</div>
+      <p><strong>Clique para importar o banco SQLite (megasena.db)</strong></p>
+      <p style="font-size:0.8rem;margin-top:0.5rem">ou arraste o arquivo aqui</p>
+      <p style="font-size:0.75rem;margin-top:1rem;color:#4a7060">Após extrair os dados com megasena_extractor.py, importe o arquivo .db aqui</p>
+    </div>
+    <input type="file" id="file-input" accept=".db,.sqlite,.json" style="display:none" onchange="importarArquivo(event)">
+
+    <div class="tooltip">
+      <strong>Como usar:</strong><br>
+      1. Baixe os scripts <code>megasena_extractor.py</code> e <code>megasena_analysis.py</code><br>
+      2. Execute: <code>python megasena_extractor.py</code> — isso cria o <code>megasena.db</code><br>
+      3. Importe o .db aqui para visualizar as análises<br>
+      4. Ou use: <code>python megasena_analysis.py --export</code> para gerar CSVs e importe o JSON abaixo
+    </div>
+
+    <div style="margin-top:1rem">
+      <button class="btn" onclick="carregarDadosDemo()">🎲 Carregar dados de demonstração</button>
+      <span class="muted" style="margin-left:1rem">Simula 500 sorteios para visualizar o dashboard</span>
+    </div>
+    <div id="status-import" style="margin-top:1rem"></div>
+  </div>
+
+</main>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+let STATE = { sorteios: [], analisado: false };
+
+// ── TABS ───────────────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('ativo'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('ativo'));
+  document.getElementById('tab-' + id).classList.add('ativo');
+  event.target.classList.add('ativo');
+}
+
+// ── ANÁLISE ────────────────────────────────────────────────────────
+function analisar(sorteios) {
+  STATE.sorteios = sorteios;
+  STATE.analisado = true;
+
+  const total = sorteios.length;
+  document.getElementById('badge-total').textContent = `${total} sorteios`;
+
+  const freq = calcFreq(sorteios);
+  const maxFreq = Math.max(...Object.values(freq));
+  const minFreq = Math.min(...Object.values(freq));
+
+  renderCardsResumo(sorteios, freq);
+  renderGradeCalor(freq, maxFreq, minFreq, total);
+  renderTop10(freq, total);
+  renderFreqCompleta(freq, maxFreq, total);
+  renderDuplas(sorteios, total);
+  renderTrios(sorteios, total);
+  renderPadroes(sorteios);
+  renderTendencias(sorteios);
+}
+
+// ── FREQUÊNCIA ──────────────────────────────────────────────────────
+function calcFreq(sorteios) {
+  const freq = {};
+  for (let i = 1; i <= 60; i++) freq[i] = 0;
+  sorteios.forEach(s => s.dezenas.forEach(n => freq[n]++));
+  return freq;
+}
+
+// ── CARDS RESUMO ───────────────────────────────────────────────────
+function renderCardsResumo(sorteios, freq) {
+  const freqArr = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+  const numQuente = freqArr[0][0];
+  const numFrio   = freqArr[59][0];
+  const somas = sorteios.map(s=>s.dezenas.reduce((a,b)=>a+b,0));
+  const mediaSoma = (somas.reduce((a,b)=>a+b,0)/somas.length).toFixed(1);
+
+  const cards = [
+    { label: 'Total de Sorteios', valor: sorteios.length, sub: 'concursos analisados' },
+    { label: 'Número Mais Quente', valor: `#${numQuente}`, sub: `${freq[numQuente]}x sorteado` },
+    { label: 'Número Mais Frio', valor: `#${numFrio}`, sub: `${freq[numFrio]}x sorteado` },
+    { label: 'Soma Média', valor: mediaSoma, sub: 'das 6 dezenas' },
+  ];
+
+  document.getElementById('cards-resumo').innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="card-label">${c.label}</div>
+      <div class="card-valor">${c.valor}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ── GRADE DE CALOR ─────────────────────────────────────────────────
+function renderGradeCalor(freq, maxF, minF, total) {
+  const el = document.getElementById('grade-calor');
+  let html = '';
+  for (let n = 1; n <= 60; n++) {
+    const f = freq[n];
+    const ratio = (f - minF) / (maxF - minF || 1);
+    const pct = (f / total * 100).toFixed(1);
+
+    // Cor baseada no calor
+    let bg, cor;
+    if (ratio > 0.75)      { bg = '#00e06a'; cor = '#07120f'; }
+    else if (ratio > 0.5)  { bg = '#2da54f'; cor = '#07120f'; }
+    else if (ratio > 0.25) { bg = '#1a7a3c'; cor = '#d8eedf'; }
+    else                   { bg = '#0d3a1a'; cor = '#6a9070'; }
+
+    html += `<div class="num-cell" style="background:${bg};color:${cor}" title="${n}: ${f}x (${pct}%)">
+      <span>${n}</span>
+      <span class="pct">${pct}%</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ── TOP 10 BARRAS ──────────────────────────────────────────────────
+function renderTop10(freq, total) {
+  const top10 = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxF = top10[0][1];
+  document.getElementById('top10-barras').innerHTML = top10.map(([n,f]) => {
+    const pct = (f/total*100).toFixed(1);
+    const w = (f/maxF*100).toFixed(1);
+    return `<div class="barra-item">
+      <div class="rotulo">Nº ${n}</div>
+      <div class="barra-track">
+        <div class="barra-fill" style="width:${w}%;background:var(--verde-neon)">${f}x</div>
+      </div>
+      <div class="val">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ── FREQUÊNCIA COMPLETA ────────────────────────────────────────────
+function renderFreqCompleta(freq, maxF, total) {
+  const arr = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('freq-completa').innerHTML = arr.map(([n,f]) => {
+    const pct = (f/total*100).toFixed(1);
+    const w = (f/maxF*100).toFixed(1);
+    const ratio = f/maxF;
+    const cor = ratio > 0.75 ? '#00e06a' : ratio > 0.5 ? '#2da54f' : ratio > 0.25 ? '#1a7a3c' : '#0d6b40';
+    return `<div class="barra-item">
+      <div class="rotulo">Nº ${n}</div>
+      <div class="barra-track">
+        <div class="barra-fill" style="width:${w}%;background:${cor}">${f}x</div>
+      </div>
+      <div class="val">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ── DUPLAS ─────────────────────────────────────────────────────────
+function renderDuplas(sorteios, total) {
+  const counter = {};
+  sorteios.forEach(s => {
+    const d = [...s.dezenas].sort((a,b)=>a-b);
+    for (let i=0;i<d.length;i++)
+      for (let j=i+1;j<d.length;j++) {
+        const k = `${d[i]}-${d[j]}`;
+        counter[k] = (counter[k]||0)+1;
+      }
+  });
+  const top = Object.entries(counter).sort((a,b)=>b[1]-a[1]).slice(0,30);
+  const maxF = top[0][1];
+
+  document.getElementById('grid-duplas').innerHTML = top.map(([k,f]) => {
+    const pct = (f/total*100).toFixed(1);
+    const ratio = f/maxF;
+    const cor = ratio > 0.75 ? '#00e06a' : ratio > 0.5 ? '#2da54f' : '#1a7a3c';
+    const [a,b] = k.split('-');
+    return `<div class="dupla-card" style="border-color:${cor}30">
+      <div class="dupla-nums" style="color:${cor}">${a.padStart(2,'0')} · ${b.padStart(2,'0')}</div>
+      <div class="dupla-freq">${f}× · ${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ── TRIOS ──────────────────────────────────────────────────────────
+function renderTrios(sorteios, total) {
+  const counter = {};
+  sorteios.forEach(s => {
+    const d = [...s.dezenas].sort((a,b)=>a-b);
+    for (let i=0;i<d.length;i++)
+      for (let j=i+1;j<d.length;j++)
+        for (let k=j+1;k<d.length;k++) {
+          const key = `${d[i]}-${d[j]}-${d[k]}`;
+          counter[key] = (counter[key]||0)+1;
+        }
+  });
+  const top = Object.entries(counter).sort((a,b)=>b[1]-a[1]).slice(0,15);
+
+  document.getElementById('lista-trios').innerHTML = `<table>
+    <thead><tr><th>#</th><th>Trio</th><th>Frequência</th><th>%</th></tr></thead>
+    <tbody>${top.map(([k,f],i) => {
+      const pct = (f/total*100).toFixed(2);
+      const nums = k.split('-').map(n=>`<span class="bolinha">${n}</span>`).join('');
+      return `<tr><td>${i+1}</td><td>${nums}</td><td>${f}×</td><td>${pct}%</td></tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ── PADRÕES ────────────────────────────────────────────────────────
+function renderPadroes(sorteios) {
+  const total = sorteios.length;
+
+  // Paridade
+  const paridadeCnt = {};
+  sorteios.forEach(s => {
+    const p = s.dezenas.filter(n=>n%2===0).length;
+    const k = `${p}P/${6-p}I`;
+    paridadeCnt[k] = (paridadeCnt[k]||0)+1;
+  });
+  const maxP = Math.max(...Object.values(paridadeCnt));
+  document.getElementById('barras-paridade').innerHTML = Object.entries(paridadeCnt)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([k,f]) => {
+      const pct = (f/total*100).toFixed(1);
+      const w = (f/maxP*100).toFixed(1);
+      return `<div class="barra-item">
+        <div class="rotulo">${k}</div>
+        <div class="barra-track"><div class="barra-fill" style="width:${w}%;background:var(--amarelo);color:#222">${f}x</div></div>
+        <div class="val">${pct}%</div>
+      </div>`;
+    }).join('');
+
+  // Consecutivos
+  const consecCnt = {};
+  sorteios.forEach(s => {
+    const d = [...s.dezenas].sort((a,b)=>a-b);
+    let maxSeq=1,cur=1;
+    for(let i=1;i<d.length;i++){
+      if(d[i]===d[i-1]+1){cur++;maxSeq=Math.max(maxSeq,cur);}else cur=1;
+    }
+    consecCnt[maxSeq]=(consecCnt[maxSeq]||0)+1;
+  });
+  const maxC = Math.max(...Object.values(consecCnt));
+  document.getElementById('barras-consec').innerHTML = Object.entries(consecCnt)
+    .sort((a,b)=>a[0]-b[0])
+    .map(([k,f]) => {
+      const pct = (f/total*100).toFixed(1);
+      const w = (f/maxC*100).toFixed(1);
+      return `<div class="barra-item">
+        <div class="rotulo">Máx ${k}</div>
+        <div class="barra-track"><div class="barra-fill" style="width:${w}%;background:#0d3a8a">${f}x</div></div>
+        <div class="val">${pct}%</div>
+      </div>`;
+    }).join('');
+
+  // Cards padrões
+  const somas = sorteios.map(s=>s.dezenas.reduce((a,b)=>a+b,0));
+  const mediaSoma = (somas.reduce((a,b)=>a+b,0)/total).toFixed(1);
+  const acum = sorteios.filter(s=>s.acumulado).length;
+
+  document.getElementById('cards-padroes').innerHTML = [
+    { label: 'Soma Mínima', valor: Math.min(...somas), sub: 'das 6 dezenas' },
+    { label: 'Soma Máxima', valor: Math.max(...somas), sub: 'das 6 dezenas' },
+    { label: 'Soma Média', valor: mediaSoma, sub: 'das 6 dezenas' },
+    { label: 'Acumulados', valor: acum, sub: `${(acum/total*100).toFixed(1)}% dos sorteios` },
+  ].map(c => `<div class="card">
+    <div class="card-label">${c.label}</div>
+    <div class="card-valor">${c.valor}</div>
+    <div class="card-sub">${c.sub}</div>
+  </div>`).join('');
+
+  // Atraso
+  const ultimoIdx = {};
+  const sorted = [...sorteios].sort((a,b)=>a.concurso-b.concurso);
+  sorted.forEach((s,i)=>s.dezenas.forEach(n=>ultimoIdx[n]=i));
+  const atrasoArr = [];
+  for(let n=1;n<=60;n++) atrasoArr.push({n,at:total-1-(ultimoIdx[n]??-1)});
+  atrasoArr.sort((a,b)=>b.at-a.at);
+  const maxAt = atrasoArr[0].at;
+  document.getElementById('barras-atraso').innerHTML = atrasoArr.slice(0,20).map(({n,at}) => {
+    const w = (at/maxAt*100).toFixed(1);
+    return `<div class="barra-item">
+      <div class="rotulo">Nº ${n}</div>
+      <div class="barra-track"><div class="barra-fill" style="width:${w}%;background:#d97706">${at} sorteios</div></div>
+      <div class="val">${at}×</div>
+    </div>`;
+  }).join('');
+}
+
+// ── TENDÊNCIAS ────────────────────────────────────────────────────
+function renderTendencias(sorteios) {
+  const total = sorteios.length;
+  const janela = Math.min(100, Math.floor(total/2));
+  const sorted = [...sorteios].sort((a,b)=>a.concurso-b.concurso);
+  const recentes = sorted.slice(-janela);
+
+  const freqH = calcFreq(sorteios);
+  const freqR = calcFreq(recentes);
+
+  const tend = [];
+  for(let n=1;n<=60;n++) {
+    const fh = freqH[n]/total*100;
+    const fr = freqR[n]/janela*100;
+    tend.push({ n, fh: fh.toFixed(2), fr: fr.toFixed(2), delta: (fr-fh).toFixed(2) });
+  }
+
+  tend.sort((a,b)=>b.delta-a.delta);
+
+  const makeTabela = (rows) => `<table>
+    <thead><tr><th>Número</th><th>Freq. Histórica</th><th>Freq. Recente (${janela})</th><th>Variação</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td><span class="bolinha">${r.n}</span></td>
+      <td>${r.fh}%</td>
+      <td>${r.fr}%</td>
+      <td class="${r.delta>0?'tendencia-alta':'tendencia-baixa'}">${r.delta>0?'+':''}${r.delta}%</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+
+  document.getElementById('tabela-alta').innerHTML = makeTabela(tend.slice(0,15));
+  document.getElementById('tabela-baixa').innerHTML = makeTabela([...tend].reverse().slice(0,15));
+}
+
+// ── IMPORTAR ──────────────────────────────────────────────────────
+function importarArquivo(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+
+  const status = document.getElementById('status-import');
+
+  if (file.name.endsWith('.json')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data)) {
+          analisar(data);
+          status.innerHTML = `<div class="tooltip">✅ ${data.length} sorteios importados com sucesso!</div>`;
+        } else {
+          status.innerHTML = `<div class="tooltip" style="color:#f06060">❌ Formato inválido. Esperado: array de sorteios.</div>`;
+        }
+      } catch(err) {
+        status.innerHTML = `<div class="tooltip" style="color:#f06060">❌ Erro ao ler JSON: ${err.message}</div>`;
+      }
+    };
+    reader.readAsText(file);
+  } else if (file.name.endsWith('.db') || file.name.endsWith('.sqlite')) {
+    status.innerHTML = `<div class="tooltip">ℹ️ Arquivos .db precisam ser lidos pelo script Python. Use <code>megasena_analysis.py --export</code> para gerar um JSON e importe aqui.</div>`;
+  }
+}
+
+// Drag & drop
+const ua = document.getElementById('upload-area');
+ua.addEventListener('dragover', e => { e.preventDefault(); ua.style.borderColor='var(--verde-neon)'; });
+ua.addEventListener('dragleave', () => ua.style.borderColor='var(--borda)');
+ua.addEventListener('drop', e => {
+  e.preventDefault();
+  ua.style.borderColor='var(--borda)';
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const inp = document.getElementById('file-input');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    inp.files = dt.files;
+    importarArquivo({ target: inp });
+  }
+});
+
+// ── DEMO ──────────────────────────────────────────────────────────
+function carregarDadosDemo() {
+  const sorteios = [];
+  // Gera 500 sorteios aleatórios simulados com viés realista
+  const freq_real = [0.103,0.097,0.099,0.101,0.098,0.102,0.104,0.096,0.100,0.099,
+    0.101,0.098,0.103,0.097,0.102,0.099,0.100,0.101,0.098,0.103,
+    0.097,0.102,0.099,0.101,0.100,0.098,0.103,0.097,0.101,0.099,
+    0.102,0.100,0.098,0.103,0.097,0.101,0.099,0.102,0.100,0.098,
+    0.103,0.097,0.101,0.099,0.102,0.100,0.098,0.103,0.097,0.101,
+    0.099,0.102,0.100,0.098,0.103,0.097,0.101,0.099,0.102,0.100];
+
+  for (let c = 2520; c <= 3020; c++) {
+    // Sorteio aleatório simples (sem viés para demonstração)
+    const pool = Array.from({length:60},(_,i)=>i+1);
+    const dezenas = [];
+    while (dezenas.length < 6) {
+      const idx = Math.floor(Math.random() * pool.length);
+      dezenas.push(pool.splice(idx,1)[0]);
+    }
+    dezenas.sort((a,b)=>a-b);
+
+    const ano = 2022 + Math.floor((c-2520)/200);
+    const mes = String(Math.floor(Math.random()*12)+1).padStart(2,'0');
+    const dia = String(Math.floor(Math.random()*28)+1).padStart(2,'0');
+
+    sorteios.push({
+      concurso: c,
+      data: `${dia}/${mes}/${ano}`,
+      dezenas,
+      acumulado: Math.random() > 0.7 ? 1 : 0,
+    });
+  }
+
+  analisar(sorteios);
+  document.getElementById('status-import').innerHTML =
+    `<div class="tooltip">🎲 Dados de demonstração carregados (${sorteios.length} sorteios simulados). Importe o banco real para análises precisas.</div>`;
+}
+
+// Inicializa com demo leve
+window.onload = () => {
+  document.getElementById('badge-total').textContent = 'Sem dados';
+  document.getElementById('cards-resumo').innerHTML =
+    `<div class="tooltip">Vá para <strong>📂 Importar Dados</strong> para carregar os sorteios reais.</div>`;
+};
+</script>
+</body>
+</html>
